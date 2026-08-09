@@ -298,7 +298,12 @@ async function clearFuelOverride() {
 function openGasModal(structureId, name, gasData) {
   document.getElementById('gas-modal-id').value = structureId;
   document.getElementById('gas-modal-name').textContent = name;
-  document.getElementById('gas-refill-date').value   = gasData.lastRefillDate   || '';
+  // Prefill today's date — refuelling is normally logged the day it happens, so the
+  // common case needs no typing. Local date, not toISOString(), which is UTC and can
+  // land on yesterday for evening refuels in CEST.
+  const now   = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  document.getElementById('gas-refill-date').value   = gasData.lastRefillDate   || today;
   document.getElementById('gas-qty').value            = gasData.quantityRefilled  || '';
   document.getElementById('gas-daily').value          = gasData.dailyConsumption  || 4800;
   document.getElementById('gas-notes').value          = gasData.notes             || '';
