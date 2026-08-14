@@ -38,6 +38,92 @@ function getStatus() {
   };
 }
 
+// Tables whose contents tell you at a glance whether a backup is worth restoring.
+// alt_mappings / metenox_manual_materials / structure_gas are hand-entered work that
+// cannot be re-fetched from ESI — those are the ones you must not lose.
+const CONTENT_STATS = [
+  ['altMappings',  'SELECT COUNT(*) AS n FROM alt_mappings'],
+  ['metenoxMats',  'SELECT COUNT(*) AS n FROM metenox_manual_materials'],
+  ['gasEntries',   'SELECT COUNT(*) AS n FROM structure_gas WHERE quantity_refilled > 0'],
+  ['walletRows',   'SELECT COUNT(*) AS n FROM wallet_journal'],
+  ['contracts',    'SELECT COUNT(*) AS n FROM corp_contracts'],
+  ['settings',     'SELECT COUNT(*) AS n FROM notification_settings'],
+];
+
+// Only files the app itself creates are offered for restore.
+const BACKUP_PATTERN = /^corp\.db(\.bak|\.corrupt-backup|\.pre-download\.bak|\.pre-blobfix-[\w-]+\.bak|\.before-rebuild-[\w-]+\.bak|\.unsynced-[\w-]+)$/;
+
+/**
+ * List restorable backup files next to the database, WITH their contents.
+ *
+ * The whole point: a file called "corp.db.pre-download.bak" tells you nothing about
+ * whether it still holds your 148 alt mappings. Opening each candidate read-only and
+ * counting the rows that matter turns "which of these do I restore?" from guesswork
+ * into a decision you can actually make.
+ */
+function listBackups() {
+  const Database = require('better-sqlite3');
+  const dir = path.dirname(DB_PATH);
+  let names;
+  try { names = fs.readdirSync(dir); } catch { return []; }
+
+  const out = [];
+  for (const name of names) {
+    if (!BACKUP_PATTERN.test(name)) continue;
+    const full = path.join(dir, name);
+    let stat;
+    try { stat = fs.statSync(full); } catch { continue; }
+    if (!stat.isFile() || stat.size < 512) continue;
+
+    const entry = {
+      name,
+      sizeBytes: stat.size,
+      modified:  stat.mtime.toISOString(),
+      healthy:   false,
+      stats:     {},
+      error:     null,
+    };
+
+    let probe;
+    try {
+      if (!isSqliteFile(full)) throw new Error('Not a SQLite database');
+      probe = new Database(full, { readonly: true, fileMustExist: true });
+      entry.healthy = probe.pragma('quick_check', { simple: true }) === 'ok';
+      for (const [key, sql] of CONTENT_STATS) {
+        try { entry.stats[key] = probe.prepare(sql).get().n; }
+        catch { entry.stats[key] = null; }   // table missing in an older backup
+      }
+    } catch (e) {
+      entry.error = e.message;
+    } finally {
+      try { probe?.close(); } catch {}
+    }
+    out.push(entry);
+  }
+  // Newest first — usually, though not always, the one you want
+  out.sort((a, b) => b.modified.localeCompare(a.modified));
+  return out;
+}
+
+/**
+ * Stage one of the listed backups for restore on next launch.
+ * The name is matched against the actual directory listing rather than joined
+ * blindly, so no caller can walk out of the database folder with a crafted name.
+ */
+function stageRestoreFromBackup(name) {
+  const match = listBackups().find(b => b.name === name);
+  if (!match) throw new Error('Unknown backup file');
+  if (match.error) throw new Error(`That file is not usable: ${match.error}`);
+
+  const full = path.join(path.dirname(DB_PATH), match.name);
+  fs.copyFileSync(full, DB_PATH + '.restore');
+  return {
+    ok: true,
+    restored: match.name,
+    message: `"${match.name}" staged. Restart the application to complete the restore.`,
+  };
+}
+
 /**
  * Write a consistent snapshot of the live DB to `${DB_PATH}.backup-tmp`.
  * Uses SQLite's online backup API — safe with WAL, unlike copying the raw file.
@@ -105,4 +191,7 @@ function sameOriginOnly(req, res, next) {
   next();
 }
 
-module.exports = { upload, getStatus, createSnapshot, stageRestore, isSqliteFile, sameOriginOnly, DB_PATH };
+module.exports = {
+  upload, getStatus, createSnapshot, stageRestore, isSqliteFile, sameOriginOnly, DB_PATH,
+  listBackups, stageRestoreFromBackup,
+};

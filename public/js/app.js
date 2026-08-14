@@ -122,6 +122,13 @@
     }
   }).catch(() => {});
 
+  renderDbBackupList({
+    containerId: 'recovery-backup-list',
+    listUrl:     '/auth/recovery-backups',
+    restoreUrl:  '/auth/recovery-restore-local',
+    statusEl,
+  });
+
   btn?.addEventListener('click', () => fileInp.click());
 
   fileInp?.addEventListener('change', async () => {
@@ -148,6 +155,69 @@
     }
   });
 })();
+
+/**
+ * Render the list of local database backups WITH their contents.
+ * Shared by the login-screen recovery panel and Settings → Backup & Restore —
+ * one implementation, so the two can never disagree about what a backup holds.
+ * Filenames alone ("corp.db.pre-download.bak") say nothing about whether the file
+ * still has your hand-entered data; the row counts are the whole point.
+ */
+async function renderDbBackupList({ containerId, listUrl, restoreUrl, statusEl }) {
+    const box = document.getElementById(containerId);
+    if (!box) return;
+    const say = (msg, color) => {
+      if (statusEl) { statusEl.style.color = color; statusEl.textContent = msg; }
+      else { toast(msg, color === 'var(--red)' ? 'error' : 'success'); }
+    };
+    try {
+      const { backups } = await api.get(listUrl);
+      if (!backups.length) { box.textContent = 'No automatic backups found yet.'; return; }
+
+      const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB';
+      box.innerHTML = backups.map(b => {
+        const s = b.stats || {};
+        const bad = !b.healthy || b.error;
+        const counts = b.error
+          ? `<span style="color:var(--red)">unreadable: ${esc(b.error)}</span>`
+          : `alts <strong style="color:var(--text)">${s.altMappings ?? '?'}</strong> · ` +
+            `metenox <strong style="color:var(--text)">${s.metenoxMats ?? '?'}</strong> · ` +
+            `gas <strong style="color:var(--text)">${s.gasEntries ?? '?'}</strong> · ` +
+            `wallet ${s.walletRows ?? '?'} · contracts ${s.contracts ?? '?'}`;
+        return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(222,237,237,.07)">
+          <div style="flex:1;min-width:0">
+            <div style="color:var(--text)">${new Date(b.modified).toLocaleString()} <span class="dim">· ${fmtSize(b.sizeBytes)}</span>
+              ${bad ? '<span style="color:var(--red)">· damaged</span>' : ''}</div>
+            <div style="margin-top:2px">${counts}</div>
+            <div class="dim" style="font-size:0.68rem;margin-top:2px">${esc(b.name)}</div>
+          </div>
+          <button class="btn btn-ghost btn-small" style="font-size:0.7rem" data-restore="${esc(b.name)}" ${b.error ? 'disabled' : ''}>Restore</button>
+        </div>`;
+      }).join('');
+
+      box.querySelectorAll('[data-restore]').forEach(el => {
+        el.addEventListener('click', async function () {
+          // Two-stage confirm: restoring replaces the current database.
+          if (this.dataset.armed !== '1') {
+            this.dataset.armed = '1'; this.textContent = 'Sure?';
+            setTimeout(() => { if (this.dataset.armed === '1') { this.dataset.armed = '0'; this.textContent = 'Restore'; } }, 4000);
+            return;
+          }
+          this.disabled = true;
+          try {
+            const r = await api.post(restoreUrl, { name: this.dataset.restore });
+            say(r.message, 'var(--green)');
+          } catch (err) {
+            say('Restore failed: ' + err.message, 'var(--red)');
+          } finally {
+            this.disabled = false; this.dataset.armed = '0'; this.textContent = 'Restore';
+          }
+        });
+      });
+    } catch (err) {
+      box.textContent = 'Could not read backups: ' + err.message;
+    }
+}
 
 // ── Tab Visibility ─────────────────────────────────────────────────────────────
 const CONFIGURABLE_TABS = ['structures', 'metenox', 'wallet', 'kills', 'contracts', 'health'];

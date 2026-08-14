@@ -66,6 +66,16 @@
           <input type="file" id="recovery-file-input" accept=".db,.sqlite,.sqlite3" style="display:none">
         </div>
         <div id="recovery-status" style="font-size:0.75rem;color:var(--text-dim);margin-top:10px;line-height:1.5"></div>
+
+        <!-- Automatic local backups, with their contents so the right one is obvious -->
+        <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px">
+          <div style="font-size:0.76rem;color:var(--text);font-weight:600;margin-bottom:4px">Automatic backups on this PC</div>
+          <p style="font-size:0.72rem;color:var(--text-dim);margin:0 0 8px;line-height:1.5">
+            The app keeps copies before risky steps. Counts show what each one still contains —
+            <strong>alts</strong>, <strong>Metenox materials</strong> and <strong>gas</strong> are hand-entered and cannot be re-fetched from ESI.
+          </p>
+          <div id="recovery-backup-list" style="font-size:0.72rem;color:var(--text-dim)">Loading…</div>
+        </div>
       </div>
     </div>
   </div>

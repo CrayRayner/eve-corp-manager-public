@@ -46,6 +46,25 @@ router.get('/recovery-backup', recovery.sameOriginOnly, async (req, res) => {
   }
 });
 
+// GET /auth/recovery-backups — list the app's own local backups WITH their contents,
+// so you can tell which file still holds your data instead of guessing from filenames.
+router.get('/recovery-backups', (req, res) => {
+  try {
+    res.json({ backups: recovery.listBackups() });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /auth/recovery-restore-local — restore one of the listed backups
+router.post('/recovery-restore-local', recovery.sameOriginOnly, express.json(), (req, res) => {
+  try {
+    res.json(recovery.stageRestoreFromBackup(String(req.body?.name || '')));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 // POST /auth/recovery-restore — upload a .db backup; applied on next launch
 router.post('/recovery-restore', recovery.sameOriginOnly, (req, res, next) => {
   recovery.upload.single('file')(req, res, (err) => {
