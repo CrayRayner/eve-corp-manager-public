@@ -51,7 +51,13 @@ const CONTENT_STATS = [
 ];
 
 // Only files the app itself creates are offered for restore.
-const BACKUP_PATTERN = /^corp\.db(\.bak|\.corrupt-backup|\.pre-download\.bak|\.pre-blobfix-[\w-]+\.bak|\.before-rebuild-[\w-]+\.bak|\.unsynced-[\w-]+)$/;
+// The timestamp part is digits/dashes ONLY: `[\w-]+` also matched the "-shm" of a
+// backup's SQLite side file, so every corp.db.unsynced-<ts>-shm was listed as a
+// broken backup ("Not a SQLite database") — which it is, because it is not a backup.
+const BACKUP_PATTERN = /^corp\.db(\.bak|\.corrupt-backup|\.pre-download\.bak|\.pre-blobfix-[\d-]+\.bak|\.before-rebuild-[\d-]+\.bak|\.unsynced-[\d-]+)$/;
+
+// Belt and braces: -wal/-shm belong TO a database, they are never one themselves.
+const SQLITE_SIDE_FILE = /-(wal|shm)$/;
 
 /**
  * List restorable backup files next to the database, WITH their contents.
@@ -69,6 +75,7 @@ function listBackups() {
 
   const out = [];
   for (const name of names) {
+    if (SQLITE_SIDE_FILE.test(name)) continue;
     if (!BACKUP_PATTERN.test(name)) continue;
     const full = path.join(dir, name);
     let stat;
