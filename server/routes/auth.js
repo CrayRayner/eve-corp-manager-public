@@ -14,8 +14,9 @@ const recovery = require('../db-recovery');
 //
 // Security: state-changing routes here have no session cookie to protect them,
 // so sameOriginOnly() blocks cross-origin POSTs from any page in a normal browser.
-// Beyond that, anything able to reach localhost can already read and replace the
-// database on disk directly — these routes grant no additional access.
+// The server listens on 127.0.0.1 only and a Host guard rejects DNS rebinding
+// (index.js) — only with those does "whoever can reach this can read the database
+// on disk anyway" actually hold. It did not while the server listened on every interface.
 
 // GET /auth/recovery-status — is the database healthy? (drives the login-screen panel)
 router.get('/recovery-status', (req, res) => {

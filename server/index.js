@@ -3,17 +3,39 @@ require('dotenv').config();
 const express        = require('express');
 const session        = require('express-session');
 const path           = require('path');
+const crypto         = require('crypto');
 const { startScheduler, updateSchedulerCharacter, runFullSync } = require('./scheduler');
 const { db }         = require('./db');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
 
+// Loopback only. Without a host, listen() binds every network interface and the
+// app — including the login-free recovery routes — is reachable from the LAN.
+const HOST = '127.0.0.1';
+
+// ── Host guard (MUST stay the first middleware) ──────────────────────────────
+// Binding to 127.0.0.1 keeps other machines out, but not DNS rebinding: a web page
+// makes its own domain resolve to 127.0.0.1, and to the browser its requests are
+// then "same-origin". What still gives it away is the Host header.
+const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
+app.use((req, res, next) => {
+  if (ALLOWED_HOSTS.has(String(req.headers.host || '').toLowerCase())) return next();
+  res.status(421).type('text/plain').send('Misdirected request');
+});
+
 // ── Middleware ────────────────────────────────────────────────────────────────
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// No hardcoded fallback: a well-known secret lets anyone forge session cookies.
+const SESSION_SECRET = process.env.SESSION_SECRET || (() => {
+  console.warn('[Session] SESSION_SECRET not set — using a random secret for this run');
+  return crypto.randomBytes(32).toString('hex');
+})();
+
 app.use(session({
-  secret:            process.env.SESSION_SECRET || 'change-me-in-production',
+  secret:            SESSION_SECRET,
   resave:            false,
   saveUninitialized: false,
   cookie:            {
@@ -68,7 +90,7 @@ app.get('*', (req, res) => {
 let _resolveReady, _rejectReady;
 const ready = new Promise((resolve, reject) => { _resolveReady = resolve; _rejectReady = reject; });
 
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, HOST, () => {
   _resolveReady(); // signal Electron (or any caller) that we are up
 
   console.log(`\n  ┌─────────────────────────────────────────────┐`);
