@@ -91,10 +91,37 @@ function fmtNum(n) {
   return Math.round(n).toLocaleString('en-US');
 }
 
-// XSS-safe HTML escape — use whenever inserting external/user data into innerHTML
+// XSS-safe HTML escape — use whenever inserting external/user data into innerHTML.
+// `?? ''` not `|| ''`: with ||, a legitimate 0 was rendered as an empty string.
+// Escapes ' too, so the result is also safe inside single-quoted attributes.
 function esc(s) {
-  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
+
+// ── Event delegation ───────────────────────────────────────────────────────────
+// Buttons declare data-action="name" and carry their data in data-* attributes;
+// ONE listener on the document dispatches the click. Two reasons:
+//   • the Content-Security-Policy forbids inline handlers (onclick="…"), which is
+//     what stops injected markup from running code;
+//   • names never end up inside a JavaScript string literal, where escaping only
+//     the single quote let a " or \ in a structure name break out.
+// el.dataset.* returns the DECODED value, so esc() on the way in is all it takes.
+const ACTIONS = {};
+function onAction(name, handler) { ACTIONS[name] = handler; }
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const handler = ACTIONS[el.dataset.action];
+  if (!handler) { console.warn('No handler for data-action', el.dataset.action); return; }
+  handler(el, e);
+});
+
+// Small generic actions used by static markup
+onAction('clear', (el) => { const t = document.getElementById(el.dataset.target); if (t) t.innerHTML = ''; });
+onAction('hide',  (el) => { const t = document.getElementById(el.dataset.target); if (t) t.style.display = 'none'; });
+onAction('clickTarget', (el) => document.getElementById(el.dataset.target)?.click());   // e.g. a hidden file input
 
 // Global toast — use instead of alert() for success/error. type: 'success' | 'error' | 'info'
 function toast(message, type) {

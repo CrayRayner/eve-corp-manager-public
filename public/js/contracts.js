@@ -23,7 +23,7 @@ function contractStatusBadge(s) {
     unknown:     ['badge-neutral', 'Unknown'],
   };
   const [cls, label] = map[s] || ['badge-neutral', s || '—'];
-  return `<span class="badge ${cls}">${label}</span>`;
+  return `<span class="badge ${cls}">${esc(label)}</span>`;   // label may be a raw, unmapped ESI value
 }
 
 function contractValueLabel(c) {

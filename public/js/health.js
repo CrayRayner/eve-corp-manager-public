@@ -114,7 +114,7 @@ function renderHealthTable(data) {
                 data-mainname="${esc(m.mainName)}"
                 data-points="${m.fatPapPoints}"
                 data-has-override="${m.hasManualFatPap ? '1' : '0'}"
-                onclick="editFatPap(this)"
+                data-action="editFatPap"
                 title="${esc(fpTitle)}">${fpOverrideIcon}</button>
       </div>`;
 
@@ -149,6 +149,8 @@ function miniBar(score, color) {
 }
 
 // ── FAT/PAP Inline Edit ───────────────────────────────────────────────────────
+
+onAction('editFatPap', (el) => editFatPap(el));
 
 async function editFatPap(btn) {
   if (_fatPapEditing) return;

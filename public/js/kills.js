@@ -31,7 +31,7 @@ async function loadKills() {
       top10El.innerHTML = data.top10.map((k, i) => `
         <div style="margin-bottom:12px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-            <span>${medals[i] || (i + 1) + '.'} <strong>${k.mainName}</strong></span>
+            <span>${medals[i] || (i + 1) + '.'} <strong>${esc(k.mainName)}</strong></span>
             <span style="color:var(--isk)">${k.kills} kills &nbsp;·&nbsp; ${fmtISK(k.totalValue)} ISK</span>
           </div>
           <div class="bar-outer">
@@ -126,8 +126,8 @@ async function loadKills() {
       tbody.innerHTML = data.recentKills.map(k => `
         <tr>
           <td class="dim">${fmtDate(k.killTime)}</td>
-          <td>${k.victimShip || '—'}</td>
-          <td>${k.systemName || '—'}</td>
+          <td>${esc(k.victimShip || '—')}</td>
+          <td>${esc(k.systemName || '—')}</td>
           <td class="text-right isk">${fmtISK(k.totalValue)} ISK</td>
           <td>
             <a href="https://zkillboard.com/kill/${k.killId}/" target="_blank"

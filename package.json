@@ -1,6 +1,6 @@
 {
   "name": "eve-corp-manager",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "EVE Online Corporation Management Dashboard — live ESI data",
   "author": "Cray Rayner / Toryn Gent",
   "main": "electron/main.js",

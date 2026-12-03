@@ -219,7 +219,7 @@ function renderTopTaxpayers(data, period) {
   el.innerHTML = data.map((d, i) => `
     <div style="margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-        <span>${medals[i] || (i+1)+'.'} <strong>${d.main_name || d.character_name}</strong></span>
+        <span>${medals[i] || (i+1)+'.'} <strong>${esc(d.main_name || d.character_name)}</strong></span>
         <span class="isk">${fmtISK(d.total_amount)} ISK</span>
       </div>
       <div class="bar-outer">
@@ -240,7 +240,7 @@ function renderTopKillers(data, period, totalKills) {
   el.innerHTML = data.map((d, i) => `
     <div style="margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-        <span>${medals[i] || (i+1)+'.'} <strong>${d.mainName}</strong></span>
+        <span>${medals[i] || (i+1)+'.'} <strong>${esc(d.mainName)}</strong></span>
         <span style="display:flex;gap:14px;align-items:center">
           <span style="color:var(--red);font-weight:700">⚔ ${d.kills}</span>
           <span class="isk" style="color:var(--text-dim)">${fmtISK(d.totalValue)} ISK</span>
@@ -281,7 +281,7 @@ function renderExpiries(items) {
           const name  = esc(item.name.length > 22 ? item.name.slice(0, 20) + '…' : item.name);
           return `<tr>
             <td style="padding:5px 6px;border-bottom:1px solid rgba(30,48,79,.4)" title="${esc(item.name)} — ${esc(item.systemName)}">${name}</td>
-            <td style="padding:5px 6px;border-bottom:1px solid rgba(30,48,79,.4)">${icon} ${item.type}</td>
+            <td style="padding:5px 6px;border-bottom:1px solid rgba(30,48,79,.4)">${icon} ${esc(item.type)}</td>
             <td style="padding:5px 6px;border-bottom:1px solid rgba(30,48,79,.4);text-align:right;font-weight:700;color:${color}">${d.toFixed(1)}d</td>
           </tr>`;
         }).join('')}

@@ -24,9 +24,36 @@ app.use((req, res, next) => {
   res.status(421).type('text/plain').send('Misdirected request');
 });
 
+// ── Security headers ─────────────────────────────────────────────────────────
+// CSP: scripts only from our own origin plus the pinned Chart.js file — so markup
+// injected through a malicious name cannot run code, and nothing can send data to
+// a foreign server (connect-src 'self'). Inline styles stay allowed: the UI uses
+// hundreds of style="" attributes, and CSS cannot execute code.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' https://cdn.jsdelivr.net",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: https://images.evetech.net",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+].join('; ');
+app.use((req, res, next) => {
+  res.setHeader('Content-Security-Policy', CSP);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+
 // ── Middleware ────────────────────────────────────────────────────────────────
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// (express.urlencoded removed: the app has no HTML forms, so it only widened what
+//  the server would parse.)
 
 // No hardcoded fallback: a well-known secret lets anyone forge session cookies.
 const SESSION_SECRET = process.env.SESSION_SECRET || (() => {
@@ -70,7 +97,6 @@ app.use('/auth',           require('./routes/auth'));
 app.use('/api/structures', require('./routes/structures'));
 app.use('/api/wallet',     require('./routes/wallet'));
 app.use('/api/metenox',    require('./routes/metenox'));
-app.use('/api/inventory',  require('./routes/inventory'));
 app.use('/api/settings',   require('./routes/settings'));
 app.use('/api/kills',      require('./routes/kills'));
 app.use('/api/contracts',  require('./routes/contracts'));

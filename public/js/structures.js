@@ -20,8 +20,8 @@ async function loadStructureInventory() {
         </div>`;
       const rows = gas.rows.map(r => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:0.8rem;border-bottom:1px solid rgba(255,255,255,.05)">
-          <span style="color:var(--text-dim)">${r.system_name ? r.system_name + ' — ' : ''}${r.structure_name}
-            <button type="button" onclick="editLocName(${r.location_id},'${r.structure_name.replace(/'/g,"\\'")}')"
+          <span style="color:var(--text-dim)">${r.system_name ? esc(r.system_name) + ' — ' : ''}${esc(r.structure_name)}
+            <button type="button" data-action="editLocName" data-loc-id="${esc(r.location_id)}" data-name="${esc(r.structure_name)}"
               style="margin-left:6px;background:none;border:none;cursor:pointer;font-size:0.72rem;opacity:.5;padding:0" title="Set custom name">✏️</button>
           </span>
           <span style="font-weight:600">${fmtNum(r.qty)}</span>
@@ -43,11 +43,11 @@ async function loadStructureInventory() {
         </div>`;
       const rows = fuel.rows.map(r => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:0.8rem;border-bottom:1px solid rgba(255,255,255,.05)">
-          <span style="color:var(--text-dim)">${r.system_name ? r.system_name + ' — ' : ''}${r.structure_name}
-            <button type="button" onclick="editLocName(${r.location_id},'${r.structure_name.replace(/'/g,"\\'")}')"
+          <span style="color:var(--text-dim)">${r.system_name ? esc(r.system_name) + ' — ' : ''}${esc(r.structure_name)}
+            <button type="button" data-action="editLocName" data-loc-id="${esc(r.location_id)}" data-name="${esc(r.structure_name)}"
               style="margin-left:6px;background:none;border:none;cursor:pointer;font-size:0.72rem;opacity:.5;padding:0" title="Set custom name">✏️</button>
           </span>
-          <span><span style="font-size:0.72rem;color:var(--text-dim);margin-right:6px">${r.type_name}</span>
+          <span><span style="font-size:0.72rem;color:var(--text-dim);margin-right:6px">${esc(r.type_name)}</span>
             <strong>${fmtNum(r.qty)}</strong>
           </span>
         </div>`).join('');
@@ -196,7 +196,7 @@ async function loadStructures() {
           <td class="dim">${esc(s.systemName)}</td>
           <td colspan="7" class="dim" style="font-size:0.75rem">Structure no longer in corp — transferred or unanchored</td>
           <td><button class="btn btn-danger btn-small" data-armed="0"
-              onclick="armDeleteStructure(this,${s.structureId})">Remove</button></td>
+              data-action="armDeleteStructure" data-id="${s.structureId}">Remove</button></td>
         </tr>`;
       }
 
@@ -219,7 +219,7 @@ async function loadStructures() {
         gasExpiresCell = g?.estimatedExpires
           ? `<span class="${fuelClass(g.daysLeft)}">${fmtDate(g.estimatedExpires)}</span>`
           : '<span class="dim">?</span>';
-        gasAction = `<button class="btn btn-ghost btn-small" onclick="openGasModal(${s.structureId},'${s.name.replace(/'/g, "\\'")}',${JSON.stringify(s.gas || {}).replace(/"/g, '&quot;')})">💨 Gas</button>`;
+        gasAction = `<button class="btn btn-ghost btn-small" data-action="openGasModal" data-id="${s.structureId}" data-name="${esc(s.name)}" data-gas="${esc(JSON.stringify(s.gas || {}))}">💨 Gas</button>`;
       }
 
       return `<tr>
@@ -294,6 +294,10 @@ async function clearFuelOverride() {
     toast('Failed to clear: ' + err.message, 'error');
   }
 }
+
+onAction('openGasModal',       (el) => openGasModal(Number(el.dataset.id), el.dataset.name, JSON.parse(el.dataset.gas || '{}')));
+onAction('editLocName',        (el) => editLocName(Number(el.dataset.locId), el.dataset.name));
+onAction('armDeleteStructure', (el) => armDeleteStructure(el, Number(el.dataset.id)));
 
 function openGasModal(structureId, name, gasData) {
   document.getElementById('gas-modal-id').value = structureId;

@@ -20,7 +20,6 @@
           const char    = params.get('char') || 'That character';
           const missing = (params.get('missing') || '').split(',').map(s => s.trim()).filter(Boolean);
           errMsg.textContent = `${char} is missing required ESI permissions.`;
-          const esc = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
           errDetail.innerHTML = `Please log in with a CEO or Director character and approve all scopes.<br>
             Missing: ${missing.map(m => '<code style="color:#ffb347">' + esc(m) + '</code>').join(', ')}`;
         } else if (authError === 'oauth_state') {
@@ -354,12 +353,6 @@ document.getElementById('btn-sync-now').addEventListener('click', async () => {
   }
 });
 
-document.getElementById('btn-snapshot').addEventListener('click', async () => {
-  try {
-    await api.post('/api/snapshots/create');
-    toast('Monthly snapshot created!', 'success');
-  } catch (err) { toast('Snapshot error: ' + err.message, 'error'); }
-});
 
 // ── Sync Indicator ────────────────────────────────────────────────────────────
 async function updateSyncDot() {

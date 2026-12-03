@@ -9,9 +9,9 @@ async function loadMappings() {
     }
     tbody.innerHTML = data.map(m => `
       <tr>
-        <td>${m.character_name}</td>
-        <td><strong>${m.main_name}</strong></td>
-        <td><button class="btn btn-ghost btn-small" onclick="armDelete(this, ${m.character_id})">✕</button></td>
+        <td>${esc(m.character_name)}</td>
+        <td><strong>${esc(m.main_name)}</strong></td>
+        <td><button class="btn btn-ghost btn-small" data-action="armDelete" data-id="${esc(m.character_id)}">✕</button></td>
       </tr>`).join('');
   } catch (err) {
     document.getElementById('mappings-tbody').innerHTML =
@@ -26,6 +26,13 @@ async function deleteMapping(id) {
 
 // Two-stage armed delete — avoids native confirm() which causes Electron focus loss
 let _deleteTimer = null;
+onAction('armDelete',          (el) => armDelete(el, Number(el.dataset.id)));
+onAction('saveCloudSync',      () => saveCloudSync());
+onAction('testCloudSync',      () => testCloudSync());
+onAction('pushCloudSync',      () => pushCloudSync());
+onAction('pullCloudSync',      () => pullCloudSync());
+onAction('pushCloudSyncForce', () => pushCloudSyncForce());
+
 function armDelete(btn, id) {
   if (btn.dataset.armed) {
     clearTimeout(_deleteTimer);
@@ -80,7 +87,7 @@ async function loadSyncStatus() {
       return `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
           <span><span class="dot ${dot}" style="display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px"></span>${labels[k] || k}</span>
-          <span class="dim" style="font-size:0.72rem">${v.lastError ? '⚠️ ' + v.lastError : ageStr}</span>
+          <span class="dim" style="font-size:0.72rem">${v.lastError ? '⚠️ ' + esc(v.lastError) : ageStr}</span>
         </div>`;
     }).join('');
 
@@ -143,7 +150,7 @@ async function loadNotificationSettings() {
     }
     logEl.innerHTML = `<div style="max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:4px"><table style="margin:0"><thead><tr><th>Structure</th><th>Type</th><th>Days Remaining</th><th>Sent</th></tr></thead>
       <tbody>${log.map(l => `<tr>
-        <td>${l.structure_name || 'ID:'+l.structure_id}</td>
+        <td>${esc(l.structure_name || 'ID:' + l.structure_id)}</td>
         <td>${l.alert_type === 'fuel' ? '⛽ Fuel' : '💨 Gas'}</td>
         <td class="${fuelClass(l.days_remaining)}">${l.days_remaining?.toFixed(1)}d</td>
         <td class="dim">${fmtDate(new Date(l.sent_at * 1000).toISOString())}</td>
@@ -519,8 +526,8 @@ async function pushCloudSync() {
     } else if (res.conflict) {
       fb.innerHTML = `<div class="alert alert-warn" style="padding:6px 8px">
         ⚠ Conflict: remote was last updated by <strong>${esc(res.uploadedBy || '?')}</strong> at ${esc(res.uploadedAt || '?')}.<br>
-        <button class="btn btn-danger btn-small" style="margin-top:6px" onclick="pushCloudSyncForce()">Force overwrite remote</button>
-        <button class="btn btn-ghost btn-small" style="margin-top:6px;margin-left:6px" onclick="document.getElementById('cloud-sync-feedback').innerHTML=''">Cancel</button>
+        <button class="btn btn-danger btn-small" style="margin-top:6px" data-action="pushCloudSyncForce">Force overwrite remote</button>
+        <button class="btn btn-ghost btn-small" style="margin-top:6px;margin-left:6px" data-action="clear" data-target="cloud-sync-feedback">Cancel</button>
       </div>`;
       return;
     } else {

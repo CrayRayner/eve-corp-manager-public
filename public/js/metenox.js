@@ -72,7 +72,7 @@ function renderMetenoxTable() {
         <td colspan="5" class="dim" style="font-size:0.75rem">Structure no longer in corp — transferred or unanchored</td>
         <td class="text-center">
           <button class="btn btn-danger btn-small" data-armed="0"
-              onclick="armDeleteStructure(this,${s.structureId})">Remove</button>
+              data-action="armDeleteStructure" data-id="${s.structureId}">Remove</button>
         </td>
       </tr>`;
     }
@@ -100,7 +100,7 @@ function renderMetenoxTable() {
       <td class="text-center">${hasData ? badge : '<span class="dim">awaiting data</span>'}</td>
       <td class="text-center">
         <button class="btn btn-ghost btn-small" title="Edit manual materials"
-                onclick="openManualModal(${s.structureId}, '${s.name.replace(/'/g, "\\'")}')">✏ Edit</button>
+                data-action="openManualModal" data-id="${s.structureId}" data-name="${esc(s.name)}">✏ Edit</button>
       </td>
     </tr>`;
   }).join('');
@@ -193,8 +193,8 @@ async function openManualModal(structureId, structureName) {
   }
   sel.innerHTML = '<option value="">— select material —</option>' +
     Object.entries(byGroup).map(([label, items]) =>
-      '<optgroup label="' + String(label).replace(/"/g, '&quot;') + '">' +
-      items.map(t => `<option value="${t.type_id}" data-name="${(t.type_name || '').replace(/"/g, '&quot;')}">R${t.tier || ''} ${t.type_name}</option>`).join('') +
+      '<optgroup label="' + esc(label) + '">' +
+      items.map(t => `<option value="${esc(t.type_id)}" data-name="${esc(t.type_name)}">R${esc(t.tier)} ${esc(t.type_name)}</option>`).join('') +
       '</optgroup>'
     ).join('');
 
@@ -220,11 +220,11 @@ async function refreshManualTable() {
     tbody.innerHTML = rows.map(r => {
       const monthlyQty = r.qty_per_hour * 720;
       return `<tr style="border-bottom:1px solid var(--border)">
-        <td style="padding:7px 8px;font-size:0.85rem">${r.type_name}</td>
+        <td style="padding:7px 8px;font-size:0.85rem">${esc(r.type_name)}</td>
         <td style="padding:7px 8px;text-align:right;font-size:0.85rem">${fmtNum(r.qty_per_hour)} / hr</td>
         <td style="padding:7px 8px;text-align:right;font-size:0.75rem;color:var(--text-dim)">${fmtNum(Math.round(monthlyQty))} units/mo</td>
         <td style="padding:7px 4px;text-align:center">
-          <button class="btn btn-danger btn-small" onclick="deleteManualRow(${r.type_id})">✕</button>
+          <button class="btn btn-danger btn-small" data-action="deleteManualRow" data-type-id="${esc(r.type_id)}">✕</button>
         </td>
       </tr>`;
     }).join('');
@@ -258,8 +258,18 @@ async function addManualMaterialRow() {
   }
 }
 
-async function deleteManualRow(typeId) {
-  if (!confirm('Remove this material?')) return;
+onAction('openManualModal',     (el) => openManualModal(Number(el.dataset.id), el.dataset.name));
+onAction('deleteManualRow',     (el) => deleteManualRow(Number(el.dataset.typeId), el));
+onAction('addManualMaterialRow', () => addManualMaterialRow());
+onAction('closeManualModal',     () => closeManualModal());
+
+async function deleteManualRow(typeId, btn) {
+  // Two-stage armed delete instead of confirm(), which loses focus in Electron.
+  if (btn && btn.dataset.armed !== '1') {
+    btn.dataset.armed = '1'; btn.textContent = 'Sure?';
+    setTimeout(() => { if (btn.dataset.armed === '1') { btn.dataset.armed = '0'; btn.textContent = '✕'; } }, 3000);
+    return;
+  }
   try {
     await api.del(`/api/metenox/manual/${modalStructureId}/${typeId}`);
     await refreshManualTable();

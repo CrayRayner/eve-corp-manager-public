@@ -1,5 +1,15 @@
 // ── Fleet Points Tab ──────────────────────────────────────────────────────────
 
+// Wired here, not via onclick="" in the markup: the CSP blocks inline handlers.
+// 'change' events (month select, file input) are not clicks, so they get their
+// own listeners instead of going through the data-action dispatcher.
+onAction('openFleetPointsImport',  () => openFleetPointsImport());
+onAction('armDeleteFleetMonth',    () => armDeleteFleetMonth());
+onAction('closeFleetPointsImport', () => closeFleetPointsImport());
+onAction('doFleetPointsImport',    () => doFleetPointsImport());
+document.getElementById('fp-month-select')?.addEventListener('change', (e) => loadFleetPointsMonth(e.target.value));
+document.getElementById('fp-file-input')?.addEventListener('change',   (e) => loadFleetCsvFile(e.target));
+
 let _fpDeleteArmed = false;
 let _fpDeleteTimer = null;
 let _fpCurrentMonth = null;
@@ -56,9 +66,9 @@ async function loadFleetPointsMonth(month) {
       const pts = (r.fat_count || 0) + (r.pap_count || 0);
       return `<tr>
         <td>${esc(r.character_name)}</td>
-        <td style="text-align:center">${r.fat_count}</td>
-        <td style="text-align:center">${r.pap_count}</td>
-        <td style="text-align:center;font-weight:700;color:var(--accent)">${pts}</td>
+        <td style="text-align:center">${esc(r.fat_count)}</td>
+        <td style="text-align:center">${esc(r.pap_count)}</td>
+        <td style="text-align:center;font-weight:700;color:var(--accent)">${esc(pts)}</td>
       </tr>`;
     }).join('');
   } catch (err) {

@@ -125,8 +125,8 @@ async function loadTaxCharts() {
       <tbody>${top5.data.map((d, i) => `
         <tr>
           <td class="dim">${medals[i] || (i+1)}</td>
-          <td><strong>${d.character_name}</strong></td>
-          <td class="dim">${d.main_name !== d.character_name ? d.main_name : '—'}</td>
+          <td><strong>${esc(d.character_name)}</strong></td>
+          <td class="dim">${d.main_name !== d.character_name ? esc(d.main_name) : '—'}</td>
           <td class="text-right isk">${fmtISK(d.total_amount)} ISK</td>
           <td><div class="bar-outer"><div class="bar-fill bar-green" style="width:${(d.total_amount/max*100).toFixed(1)}%"></div></div></td>
         </tr>`).join('')}
